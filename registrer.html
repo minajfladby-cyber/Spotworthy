@@ -29,6 +29,11 @@
       <label class="field-label" for="reg-last">Last name</label>
       <input class="text-input" id="reg-last" type="text" autocomplete="family-name" autocapitalize="words" required>
 
+      <label class="field-label" for="reg-birthdate">Date of birth</label>
+      <input class="text-input" id="reg-birthdate" type="date" autocomplete="bday" min="1900-01-01" required>
+      <p class="field-hint">You must be at least 13 to use spotworthy. We don't save your date of birth.</p>
+      <p class="field-error" id="age-error" role="alert" hidden>Sorry, you need to be at least 13 to create an account.</p>
+
       <label class="field-label" for="reg-username">Username <span class="char-hint" id="username-hint"></span></label>
       <input class="text-input" id="reg-username" type="text" placeholder="e.g. minaf" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 
@@ -63,6 +68,12 @@
         </button>
       </div>
       <p class="field-error" id="password-mismatch-error" hidden>Passwords don't match.</p>
+
+      <label class="check-row" for="reg-newsletter">
+        <input type="checkbox" id="reg-newsletter">
+        <span class="check-box" aria-hidden="true"></span>
+        <span class="check-text">Send me the spotworthy newsletter with tips and news. You can unsubscribe at any time.</span>
+      </label>
 
       <button type="submit" class="btn btn-primary btn-lg auth-submit">Create account</button>
     </form>

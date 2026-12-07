@@ -763,13 +763,32 @@ function updateDrawerLoginButton() {
 }
 
 /* ---------------- Registration flow (registrer.html) ---------------- */
+// Age limit for creating an account. The date of birth is only checked here and never saved.
+const MIN_AGE = 13;
+
+function ageFromDate(iso) {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  if (!y || !m || !d) return NaN;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+  return age;
+}
+
 (function initRegister() {
   const registerForm = document.getElementById('register-form');
   if (!registerForm) return;
 
   const usernameInput = document.getElementById('reg-username');
   const usernameHint = document.getElementById('username-hint');
+  const birthInput = document.getElementById('reg-birthdate');
+  const ageError = document.getElementById('age-error');
   let checkTimer = null;
+
+  if (birthInput) {
+    birthInput.max = todayISO();
+    birthInput.addEventListener('input', () => { ageError.hidden = true; });
+  }
 
   usernameInput?.addEventListener('input', () => {
     clearTimeout(checkTimer);
@@ -792,12 +811,24 @@ function updateDrawerLoginButton() {
     const email = document.getElementById('reg-email').value.trim();
     const firstName = document.getElementById('reg-first').value.trim();
     const lastName = document.getElementById('reg-last').value.trim();
+    const newsletter = !!document.getElementById('reg-newsletter')?.checked;
 
     if (password !== passwordConfirm) {
       mismatchError.hidden = false;
       return;
     }
     mismatchError.hidden = true;
+
+    const age = ageFromDate(birthInput?.value);
+    if (!(age >= MIN_AGE && age < 120)) {
+      ageError.textContent = age >= 0 && age < MIN_AGE
+        ? `Sorry, you need to be at least ${MIN_AGE} to create an account.`
+        : 'Enter a valid date of birth.';
+      ageError.hidden = false;
+      ageError.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    ageError.hidden = true;
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Creating account...';
@@ -817,6 +848,8 @@ function updateDrawerLoginButton() {
         firstName, lastName, username, email,
         bio: '', avatar: '', private: false,
         friends: [], sentRequests: [], incomingRequests: [],
+        newsletter, newsletterUpdated: serverTimestamp(),
+        ageConfirmed: MIN_AGE,
       });
 
       sendEmailVerification(cred.user).catch(() => {});
@@ -1394,6 +1427,7 @@ function initProfilePage() {
   const bioInput = document.getElementById('bio-input');
   const bioCount = document.getElementById('bio-count');
   const privateToggle = document.getElementById('private-toggle');
+  const newsletterToggle = document.getElementById('newsletter-toggle');
   const avatarImg = document.getElementById('avatar-img');
   const avatarPlaceholder = document.getElementById('avatar-placeholder');
   const avatarInput = document.getElementById('avatar-input');
@@ -1408,6 +1442,7 @@ function initProfilePage() {
     bioInput.value = currentUser.bio || '';
     bioCount.textContent = `${bioInput.value.length}/100`;
     privateToggle.checked = !!currentUser.private;
+    if (newsletterToggle) newsletterToggle.checked = !!currentUser.newsletter;
     if (currentUser.avatar) {
       avatarImg.src = currentUser.avatar;
       avatarImg.hidden = false;
@@ -1466,6 +1501,9 @@ function initProfilePage() {
         username: currentUser.username,
         bio: bioInput.value.trim(),
         private: privateToggle.checked,
+        ...(newsletterToggle && newsletterToggle.checked !== !!currentUser.newsletter
+          ? { newsletter: newsletterToggle.checked, newsletterUpdated: serverTimestamp() }
+          : {}),
         avatar: avatarImg.hidden ? '' : avatarImg.src,
       };
       await updateDoc(doc(db, 'users', currentUser.uid), updates);
