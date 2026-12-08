@@ -70,6 +70,8 @@
 
   <h3 class="my-posts-title">My posts</h3>
   <div id="my-posts" class="feed-list"></div>
+
+  <button type="button" class="delete-account-link" id="delete-account-btn">Delete account</button>
 </main>
 
 <nav class="bottom-nav">
@@ -114,6 +116,28 @@
     <span>Profile</span>
   </a>
 </nav>
+
+<!-- DELETE ACCOUNT SHEET -->
+<div class="sheet-overlay" id="delete-overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3>Delete account</h3>
+      <button class="modal-close" id="delete-close" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 5l14 14M19 5 5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <p class="delete-warning">This permanently deletes your profile, username, reviews and photos. It cannot be undone.</p>
+    <form id="delete-form" novalidate>
+      <label class="field-label" for="delete-password">Enter your password to confirm</label>
+      <input class="text-input" id="delete-password" type="password" autocomplete="current-password">
+      <p class="field-error" id="delete-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-danger auth-submit" id="delete-confirm">Delete my account</button>
+      <button type="button" class="btn btn-outline auth-submit delete-cancel" id="delete-cancel">Cancel</button>
+    </form>
+  </div>
+</div>
 
 <!-- FOLLOWING / FOLLOWERS SHEET -->
 <div class="sheet-overlay" id="people-overlay">

@@ -6,6 +6,9 @@ import {
   signOut,
   onAuthStateChanged,
   sendEmailVerification,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
   getFirestore,
@@ -67,6 +70,7 @@ import("https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js")
   .catch(() => {});
 
 let currentUser = null;
+let deletingAccount = false;
 
 const PIN_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
   <path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 6.5 11.15 7.15 11.73a1.25 1.25 0 0 0 1.7 0C13.5 21.15 20 15.25 20 10c0-4.42-3.58-8-8-8Z" fill="currentColor"/>
@@ -1416,6 +1420,91 @@ function initSearchAndRequests() {
   });
 }
 
+/* ---------------- Delete account ---------------- */
+// Removes everything this user owns. The sign-in itself is deleted last,
+// because the database rules need the user to still be signed in.
+async function deleteAccountData(uid) {
+  const userSnap = await getDoc(doc(db, 'users', uid));
+  const user = userSnap.exists() ? userSnap.data() : {};
+
+  const mine = await getDocs(query(collection(db, 'posts'), where('authorUid', '==', uid)));
+  await Promise.all(mine.docs.map((d) => deleteDoc(doc(db, 'posts', d.id))));
+
+  // Likes and follow requests live on other people's documents. A failure here
+  // must not stop the account from being deleted.
+  try {
+    const liked = await getDocs(query(collection(db, 'posts'), where('likes', 'array-contains', uid)));
+    await Promise.allSettled(liked.docs.map((d) => updateDoc(doc(db, 'posts', d.id), { likes: arrayRemove(uid) })));
+  } catch (err) { /* ignore */ }
+  await Promise.allSettled([
+    ...(user.sentRequests || []).map((other) => updateDoc(doc(db, 'users', other), { incomingRequests: arrayRemove(uid) })),
+    ...(user.incomingRequests || []).map((other) => updateDoc(doc(db, 'users', other), { sentRequests: arrayRemove(uid) })),
+  ]);
+
+  if (user.username) {
+    const nameRef = doc(db, 'usernames', user.username.toLowerCase());
+    const nameSnap = await getDoc(nameRef);
+    if (nameSnap.exists() && nameSnap.data().uid === uid) await deleteDoc(nameRef);
+  }
+  await deleteDoc(doc(db, 'users', uid));
+}
+
+function initDeleteAccount() {
+  const openBtn = document.getElementById('delete-account-btn');
+  const overlay = document.getElementById('delete-overlay');
+  if (!openBtn || !overlay) return;
+
+  const form = document.getElementById('delete-form');
+  const password = document.getElementById('delete-password');
+  const errorEl = document.getElementById('delete-error');
+  const confirmBtn = document.getElementById('delete-confirm');
+  const closers = [document.getElementById('delete-close'), document.getElementById('delete-cancel')];
+
+  function showError(text) {
+    errorEl.textContent = text;
+    errorEl.hidden = !text;
+  }
+  function close() {
+    if (deletingAccount) return;
+    overlay.classList.remove('open');
+    form.reset();
+    showError('');
+  }
+
+  openBtn.addEventListener('click', () => overlay.classList.add('open'));
+  closers.forEach((btn) => btn.addEventListener('click', close));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (deletingAccount) return;
+    if (!password.value) { showError('Enter your password to continue.'); return; }
+    showError('');
+    deletingAccount = true;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deleting...';
+    try {
+      const fbUser = auth.currentUser;
+      await reauthenticateWithCredential(fbUser, EmailAuthProvider.credential(fbUser.email, password.value));
+      await deleteAccountData(fbUser.uid);
+      await deleteUser(fbUser);
+      alert('Your account has been deleted.');
+      window.location.href = 'index.html';
+    } catch (err) {
+      deletingAccount = false;
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Delete my account';
+      if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        showError('Wrong password. Nothing was deleted.');
+      } else if (err.code === 'auth/too-many-requests') {
+        showError('Too many attempts. Please wait a little and try again.');
+      } else {
+        showError('Something went wrong. Please try again, or email spotworthymail@gmail.com.');
+      }
+    }
+  });
+}
+
 /* ---------------- Own profile page (profil.html) ---------------- */
 function initProfilePage() {
   const usernameEl = document.getElementById('profile-username');
@@ -1525,6 +1614,7 @@ function initProfilePage() {
     window.location.href = 'index.html';
   });
 
+  initDeleteAccount();
   initFollowStats();
   renderMyPosts();
   renderFriendsList();
@@ -1537,6 +1627,7 @@ async function renderFriendsList() {
   if (!followingEl || !currentUser) return;
   followingEl.textContent = String((currentUser.friends || []).length);
   try {
+    followingEl.textContent = String((await fetchUsersByIds(currentUser.friends)).length);
     followersCache = await fetchFollowers(currentUser.uid);
     followersEl.textContent = String(followersCache.length);
   } catch (err) {
@@ -1641,7 +1732,7 @@ async function initViewedProfilePage() {
   }
 
   async function refreshCounts() {
-    if (followingCountEl) followingCountEl.textContent = String((target.friends || []).length);
+    if (followingCountEl) followingCountEl.textContent = String((await fetchUsersByIds(target.friends)).length);
     if (followersCountEl) {
       try { followersCountEl.textContent = String((await fetchFollowers(target.uid)).length); }
       catch (err) { followersCountEl.textContent = '–'; }
@@ -2062,6 +2153,8 @@ function refreshMapPage() {
 
 /* ---------------- Auth state entry point ---------------- */
 onAuthStateChanged(auth, async (fbUser) => {
+  // Deleting the account signs the user out; the delete flow handles the redirect.
+  if (deletingAccount) return;
   if (fbUser) {
     const snap = await getDoc(doc(db, 'users', fbUser.uid));
     currentUser = snap.exists() ? { uid: fbUser.uid, ...snap.data() } : null;
