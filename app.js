@@ -65,9 +65,71 @@ const auth = getAuth(fbApp);
 auth.languageCode = 'en';
 const db = getFirestore(fbApp);
 
-import("https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js")
-  .then(({ getAnalytics, isSupported }) => isSupported().then((ok) => { if (ok) getAnalytics(fbApp); }))
-  .catch(() => {});
+/* ---------------- Cookie-samtykke ---------------- */
+const CONSENT_KEY = 'spotworthy-cookies';
+
+function readConsent() {
+  try { return localStorage.getItem(CONSENT_KEY); } catch (err) { return null; }
+}
+
+function startAnalytics() {
+  import("https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js")
+    .then(({ getAnalytics, isSupported }) => isSupported().then((ok) => { if (ok) getAnalytics(fbApp); }))
+    .catch(() => {});
+}
+
+function removeAnalyticsCookies() {
+  const parts = location.hostname.split('.');
+  const domains = ['', location.hostname, '.' + location.hostname, '.' + parts.slice(-2).join('.')];
+  document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((name) => name.startsWith('_ga'))
+    .forEach((name) => domains.forEach((domain) => {
+      document.cookie = `${name}=; Max-Age=0; path=/${domain ? `; domain=${domain}` : ''}`;
+    }));
+}
+
+function saveConsent(value) {
+  const before = readConsent();
+  try { localStorage.setItem(CONSENT_KEY, value); } catch (err) { /* privat vindu: spør igjen neste gang */ }
+  document.getElementById('cookie-banner')?.remove();
+  if (value === 'yes') {
+    startAnalytics();
+  } else {
+    window[`ga-disable-${firebaseConfig.measurementId}`] = true;
+    removeAnalyticsCookies();
+    // Analytics kjører allerede på denne siden: last på nytt så den stopper helt.
+    if (before === 'yes') location.reload();
+  }
+}
+
+function showCookieBanner() {
+  if (document.getElementById('cookie-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'cookie-banner';
+  banner.className = 'cookie-banner';
+  banner.setAttribute('role', 'dialog');
+  banner.setAttribute('aria-label', 'Cookies');
+  banner.innerHTML = `
+    <strong>Allow cookies?</strong>
+    <p>We use Google Analytics cookies to see how the site is used, so we can improve it. They are only set if you say yes. Logging in works whatever you choose.</p>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn" data-consent="no">No</button>
+      <button type="button" class="cookie-btn" data-consent="yes">Yes</button>
+    </div>`;
+  document.body.appendChild(banner);
+}
+
+document.addEventListener('click', (e) => {
+  const choice = e.target.closest('[data-consent]');
+  if (choice) saveConsent(choice.dataset.consent);
+  if (e.target.closest('[data-cookie-settings]')) {
+    e.preventDefault();
+    document.querySelector('.drawer.open .drawer-close')?.click();
+    showCookieBanner();
+  }
+});
+
+if (readConsent() === 'yes') startAnalytics();
+else if (readConsent() !== 'no') showCookieBanner();
 
 let currentUser = null;
 let deletingAccount = false;

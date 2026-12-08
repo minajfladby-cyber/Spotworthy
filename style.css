@@ -1656,3 +1656,47 @@ body:has(.drawer.open, .modal-overlay.open, .sheet-overlay.open, .crop-overlay.o
 .btn-danger { background: #b3261e; color: #fff; border: 2px solid #b3261e; }
 .btn-danger:disabled { opacity: 0.6; }
 .delete-cancel { margin-top: 12px; }
+
+/* Cookie-banner */
+.cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 80;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 16px 48px rgba(23, 24, 28, 0.22);
+}
+.app-body .cookie-banner { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.cookie-banner strong { font-family: var(--font-heading); font-size: 1rem; }
+.cookie-banner p { margin-top: 8px; font-size: 0.86rem; color: rgba(23, 24, 28, 0.72); }
+.cookie-actions { display: flex; gap: 10px; margin-top: 14px; }
+/* Yes og No skal se like ut, slik at valget er reelt */
+.cookie-btn {
+  flex: 1;
+  padding: 12px;
+  border: 2px solid var(--black);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--black);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) { .cookie-btn:hover { background: var(--black); color: var(--white); } }
+.cookie-link {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.92rem;
+  color: rgba(23, 24, 28, 0.75);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cookie-link-center { display: block; margin: 14px auto 0; }
