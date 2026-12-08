@@ -53,21 +53,24 @@ service cloud.firestore {
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'email']);
+        && request.resource.data.keys().hasOnly(['uid']);
       allow update: if false;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     match /users/{uid} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && !('email' in request.resource.data);
       allow update: if signedIn()
         && (request.auth.uid == uid || friendRequestChange());
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     match /posts/{postId} {
-      allow read: if signedIn();
+      // Åpne innlegg kan leses av alle (vises på forsiden uten innlogging).
+      // Spørringen må da filtrere på visibility == 'offentlig'.
+      allow read: if signedIn() || resource.data.visibility == 'offentlig';
       allow create: if signedIn()
         && request.resource.data.authorUid == request.auth.uid;
       allow update: if signedIn()

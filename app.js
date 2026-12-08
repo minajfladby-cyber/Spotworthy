@@ -909,9 +909,9 @@ function ageFromDate(iso) {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const uid = cred.user.uid;
 
-      await setDoc(doc(db, 'usernames', username), { uid, email });
+      await setDoc(doc(db, 'usernames', username), { uid });
       await setDoc(doc(db, 'users', uid), {
-        firstName, lastName, username, email,
+        firstName, lastName, username,
         bio: '', avatar: '', private: false,
         friends: [], sentRequests: [], incomingRequests: [],
         newsletter, newsletterUpdated: serverTimestamp(),
@@ -953,16 +953,14 @@ function ageFromDate(iso) {
     submitBtn.textContent = 'Logging in...';
 
     try {
-      let email = idVal;
-      if (!idVal.includes('@')) {
-        const unameSnap = await getDoc(doc(db, 'usernames', idVal.toLowerCase()));
-        if (!unameSnap.exists()) throw { code: 'auth/user-not-found' };
-        email = unameSnap.data().email;
-      }
-      await signInWithEmailAndPassword(auth, email, password);
+      // Email only: looking up an email from a username would expose it to anyone.
+      if (!idVal.includes('@')) throw { code: 'sw/needs-email' };
+      await signInWithEmailAndPassword(auth, idVal, password);
       window.location.href = 'feed.html';
     } catch (err) {
-      errorEl.textContent = 'No account found with those details, or wrong password.';
+      errorEl.textContent = err.code === 'sw/needs-email'
+        ? 'Log in with your email address, not your username.'
+        : 'No account found with those details, or wrong password.';
       errorEl.hidden = false;
     } finally {
       submitBtn.disabled = false;
@@ -1643,7 +1641,7 @@ function initProfilePage() {
           usernameHint.classList.add('field-error');
           return;
         }
-        await setDoc(doc(db, 'usernames', newUsername), { uid: currentUser.uid, email: currentUser.email });
+        await setDoc(doc(db, 'usernames', newUsername), { uid: currentUser.uid });
         await deleteDoc(doc(db, 'usernames', currentUser.username));
         currentUser.username = newUsername;
       }
