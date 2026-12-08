@@ -110,7 +110,7 @@ function showCookieBanner() {
   banner.setAttribute('aria-label', 'Cookies');
   banner.innerHTML = `
     <strong>Allow cookies?</strong>
-    <p>We use Google Analytics cookies to see how the site is used, so we can improve it. They are only set if you say yes. Logging in works whatever you choose.</p>
+    <p>We use Google Analytics cookies to see how the site is used, so we can improve it. They are only set if you say yes. Logging in works whatever you choose. <a href="privacy.html">Privacy policy</a></p>
     <div class="cookie-actions">
       <button type="button" class="cookie-btn" data-consent="no">No</button>
       <button type="button" class="cookie-btn" data-consent="yes">Yes</button>
