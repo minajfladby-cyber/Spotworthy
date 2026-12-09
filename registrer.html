@@ -75,7 +75,12 @@
         <span class="check-text">Send me the spotworthy newsletter with tips and news. You can unsubscribe at any time.</span>
       </label>
 
-      <p class="field-hint privacy-note">Read how we handle your data in our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+      <label class="check-row" for="reg-terms">
+        <input type="checkbox" id="reg-terms">
+        <span class="check-box" aria-hidden="true"></span>
+        <span class="check-text">I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>.</span>
+      </label>
+      <p class="field-error" id="terms-error" role="alert" hidden>Please accept the terms to create an account.</p>
 
       <button type="submit" class="btn btn-primary btn-lg auth-submit">Create account</button>
     </form>

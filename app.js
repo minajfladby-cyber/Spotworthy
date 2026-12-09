@@ -831,6 +831,7 @@ function updateDrawerLoginButton() {
 /* ---------------- Registration flow (registrer.html) ---------------- */
 // Age limit for creating an account. The date of birth is only checked here and never saved.
 const MIN_AGE = 13;
+const TERMS_VERSION = '2026-12-09';
 
 function ageFromDate(iso) {
   const [y, m, d] = String(iso || '').split('-').map(Number);
@@ -896,6 +897,14 @@ function ageFromDate(iso) {
     }
     ageError.hidden = true;
 
+    const termsError = document.getElementById('terms-error');
+    if (!document.getElementById('reg-terms')?.checked) {
+      termsError.hidden = false;
+      termsError.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    termsError.hidden = true;
+
     submitBtn.disabled = true;
     submitBtn.textContent = 'Creating account...';
 
@@ -916,6 +925,7 @@ function ageFromDate(iso) {
         friends: [], sentRequests: [], incomingRequests: [],
         newsletter, newsletterUpdated: serverTimestamp(),
         ageConfirmed: MIN_AGE,
+        termsAccepted: serverTimestamp(), termsVersion: TERMS_VERSION,
       });
 
       sendEmailVerification(cred.user).catch(() => {});
